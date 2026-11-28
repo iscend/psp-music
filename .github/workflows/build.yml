@@ -1,0 +1,19 @@
+name: Build PRX
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: pspdev/pspdev:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        run: make
+      - name: PRX dosyasini yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ingame_music
+          path: ingame_music.prx
