@@ -1,7 +1,7 @@
 /*
  * InGame Music - PSP Street (E1000) / CFW icin oyun ici MP3 calar
  *
- * Muzikler : ms0:/MUSIC/*.mp3
+ * Muzikler : ms0:/MUSIC klasorundeki mp3 dosyalari
  * Baslatma: oyunda PlayStation (HOME) tusuna ilk basista muzik baslar.
  * Devam    : kaldigi sarki + konum + ses seviyesi SAVE_FILE'a kaydedilir,
  *            sonraki oyun/oturumda oradan devam eder.
@@ -89,7 +89,7 @@ static int id3v2_size(SceUID fd)
 
 static int fill_stream(SceUID fd, int h)
 {
-    unsigned char *dst; int towrite, srcpos;
+    SceUChar8 *dst; SceInt32 towrite, srcpos;
     if (sceMp3GetInfoToAddStreamData(h, &dst, &towrite, &srcpos) < 0) return -1;
     if (sceIoLseek32(fd, srcpos, PSP_SEEK_SET) < 0) return -1;
     int n = sceIoRead(fd, dst, towrite);
@@ -173,9 +173,9 @@ static int play_track(const char *path, int resume_off)
     unsigned int last_save = sceKernelGetSystemTimeLow();
 
     SceMp3InitArg arg;
+    memset(&arg, 0, sizeof(arg));
     arg.mp3StreamStart = start;
     arg.mp3StreamEnd   = end;
-    arg.unk1 = 0; arg.unk2 = 0;
     arg.mp3Buf     = mp3_buf;
     arg.mp3BufSize = MP3_BUF_SIZE;
     arg.pcmBuf     = pcm_buf;
