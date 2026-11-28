@@ -20,7 +20,6 @@
 #include <pspiofilemgr.h>
 #include <string.h>
 #include <stdio.h>
-#include <ctype.h>
 
 PSP_MODULE_INFO("IngameMusic", PSP_MODULE_KERNEL, 1, 0);
 
@@ -53,11 +52,22 @@ enum { RES_ENDED = 0, RES_NEXT = 1, RES_PREV = -1, RES_ERROR = 2 };
 
 /* ---------- yardimcilar ---------- */
 
+static char lc(char c) { return (c >= 'A' && c <= 'Z') ? c + 32 : c; }
+
 static int has_mp3_ext(const char *n)
 {
     int l = strlen(n);
-    return l > 4 && n[l-4] == '.' && tolower(n[l-3]) == 'm' &&
-           tolower(n[l-2]) == 'p' && n[l-1] == '3';
+    return l > 4 && n[l-4] == '.' && lc(n[l-3]) == 'm' &&
+           lc(n[l-2]) == 'p' && n[l-1] == '3';
+}
+
+static const char *parse_int(const char *p, int *out)
+{
+    int v = 0;
+    while (*p == ' ') p++;
+    while (*p >= '0' && *p <= '9') { v = v * 10 + (*p - '0'); p++; }
+    *out = v;
+    return p;
 }
 
 static void scan_music(void)
@@ -67,9 +77,12 @@ static void scan_music(void)
     SceIoDirent e;
     memset(&e, 0, sizeof(e));
     while (track_count < MAX_TRACKS && sceIoDread(d, &e) > 0) {
+        int nl = strlen(e.d_name);
         if (!FIO_S_ISDIR(e.d_stat.st_mode) && has_mp3_ext(e.d_name) &&
-            strlen(e.d_name) + sizeof(MUSIC_DIR) + 1 < NAME_LEN) {
-            snprintf(playlist[track_count++], NAME_LEN, "%s/%s", MUSIC_DIR, e.d_name);
+            nl + sizeof(MUSIC_DIR) + 1 < NAME_LEN) {
+            char *dst = playlist[track_count++];
+            memcpy(dst, MUSIC_DIR "/", sizeof(MUSIC_DIR));
+            memcpy(dst + sizeof(MUSIC_DIR), e.d_name, nl + 1);
         }
         memset(&e, 0, sizeof(e));
     }
@@ -125,7 +138,13 @@ static void load_state(int *idx, int *offset)
     if (n <= 0) return;
     buf[n] = 0;
 
-    if (sscanf(buf, "%d %d\n%127[^\n]", &off, &vol, path) != 3) return;
+    const char *p = parse_int(buf, &off);
+    p = parse_int(p, &vol);
+    while (*p == ' ' || *p == '\r' || *p == '\n') p++;
+    int k = 0;
+    while (*p && *p != '\r' && *p != '\n' && k < NAME_LEN - 1) path[k++] = *p++;
+    path[k] = 0;
+    if (k == 0) return;
     if (vol >= 0 && vol <= VOL_MAX) volume = vol;
     for (int i = 0; i < track_count; i++) {
         if (strcmp(playlist[i], path) == 0) {
